@@ -1,0 +1,20 @@
+-- F-key shortcuts for the debugger (LazyVim's <leader>d keys still work)
+return {
+  -- Windows: LazyVim launches "debugpy-adapter", a .cmd file that cannot be spawned, so use the venv python
+  {
+    "mfussenegger/nvim-dap-python",
+    config = function()
+      require("dap-python").setup(vim.fn.stdpath("data") .. "/mason/packages/debugpy/venv/Scripts/python.exe")
+    end,
+  },
+  {
+    "mfussenegger/nvim-dap",
+    keys = {
+      { "<F5>", function() require("dap").continue() end, desc = "Debug: start/continue" },
+      { "<F9>", function() require("dap").toggle_breakpoint() end, desc = "Debug: toggle breakpoint" },
+      { "<F10>", function() require("dap").step_over() end, desc = "Debug: step over" },
+      { "<F11>", function() require("dap").step_into() end, desc = "Debug: step into" },
+      { "<F12>", function() require("dap").step_out() end, desc = "Debug: step out" },
+    },
+  },
+}

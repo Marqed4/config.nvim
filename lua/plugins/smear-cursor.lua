@@ -4,7 +4,7 @@ return {
   cond = vim.g.neovide == nil,
   opts = {
     hide_target_hack = true,
-    cursor_color = "none",
+    cursor_color = "#CC338B",
   },
   specs = {
     -- Disables mini.animate's cursor so the two animations don't conflict

@@ -3,15 +3,29 @@
 -- so every adapter below points at the real .exe or at node instead.
 local mason = vim.fn.stdpath("data") .. "/mason/packages"
 
-return {
-  -- Python: start debugpy with its own venv python instead of the debugpy-adapter.cmd file
-  {
-    "mfussenegger/nvim-dap-python",
-    config = function()
-      require("dap-python").setup(mason .. "/debugpy/venv/Scripts/python.exe")
-    end,
-  },
+-- Neovim splits the height evenly when the second panel row opens, so set the sizes afterwards.
+-- Shrinking the bottom row hands its spare lines to the row above, which then gives them to the code.
+local function fix_panel_sizes()
+  local wins = {}
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    local buf = vim.api.nvim_win_get_buf(w)
+    wins[vim.bo[buf].filetype] = w
+  end
+  local scopes, console = wins.dapui_scopes, wins.dapui_console
+  if not (scopes and console) then
+    return
+  end
+  vim.api.nvim_win_set_height(scopes, 12)
+  local above = vim.api.nvim_win_call(console, function()
+    return vim.fn.win_getid(vim.fn.winnr("k"))
+  end)
+  if above ~= console then
+    local spare = vim.api.nvim_win_get_height(console) - 10
+    vim.api.nvim_win_set_height(above, vim.api.nvim_win_get_height(above) + spare)
+  end
+end
 
+return {
   -- C and C++: point clangd at the MSYS2 g++ so it finds the standard headers
   {
     "neovim/nvim-lspconfig",
@@ -20,6 +34,40 @@ return {
       if clangd and clangd.cmd then
         table.insert(clangd.cmd, "--query-driver=C:/msys64/ucrt64/bin/*")
       end
+    end,
+  },
+
+  -- Debug panels at the bottom: terminal/REPL above, variables/watches at the very bottom
+  {
+    "rcarriga/nvim-dap-ui",
+    opts = {
+      layouts = {
+        {
+          elements = {
+            { id = "scopes", size = 0.70 },
+            { id = "watches", size = 0.30 },
+          },
+          size = 12,
+          position = "bottom",
+        },
+        {
+          elements = {
+            { id = "console", size = 0.65 },
+            { id = "repl", size = 0.35 },
+          },
+          size = 10,
+          position = "bottom",
+        },
+      },
+    },
+  },
+
+  -- Python: replace LazyVim's setup("debugpy-adapter"), which is a .cmd file on Windows.
+  -- Doing it here covers every way of starting a session (F5, <leader>dc, test debugging).
+  {
+    "mfussenegger/nvim-dap-python",
+    config = function()
+      require("dap-python").setup(mason .. "/debugpy/venv/Scripts/python.exe")
     end,
   },
 
@@ -34,6 +82,11 @@ return {
     },
     opts = function()
       local dap = require("dap")
+
+      -- Runs after dap.core has opened the panels
+      dap.listeners.after.event_initialized["fix_panel_sizes"] = function()
+        vim.schedule(fix_panel_sizes)
+      end
 
       -- C and C++ with codelldb (the .exe, not the .cmd)
       dap.adapters.codelldb = {
@@ -84,7 +137,6 @@ return {
           },
         }
       end
-
       -- React (or any web page): opens Chrome on your dev server so breakpoints in .jsx/.tsx work.
       -- Start the dev server first (npm run dev / npm start), then press F5.
       local react = {
@@ -100,6 +152,16 @@ return {
       for _, ft in ipairs({ "javascript", "javascriptreact", "typescript", "typescriptreact" }) do
         dap.configurations[ft] = dap.configurations[ft] or {}
         table.insert(dap.configurations[ft], react)
+      end
+
+      -- LazyVim launches TypeScript with tsx or ts-node. With neither installed, let node run it
+      -- (Node 22.18+ runs .ts files itself; enums and namespaces still need tsx: npm i -g tsx).
+      for _, ft in ipairs({ "typescript", "typescriptreact" }) do
+        for _, config in ipairs(dap.configurations[ft] or {}) do
+          if config.runtimeExecutable == "ts-node" and vim.fn.executable("ts-node") == 0 then
+            config.runtimeExecutable = "node"
+          end
+        end
       end
 
       -- Flask: runs "flask run" under the debugger. Flask must be installed in the project's python (.venv).

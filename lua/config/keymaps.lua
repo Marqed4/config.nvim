@@ -23,8 +23,11 @@ end, { desc = "Open terminal" })
 -- Double Esc leaves terminal mode so you can use vim keys again
 vim.keymap.set("t", "<Esc><Esc>", [[<C-\><C-n>]], { desc = "Leave terminal mode" })
 
--- Move between code and terminal windows with Ctrl-h/j/k/l (works from terminal mode too)
+-- Move between code and terminal windows with Ctrl-h/j/k/l
+-- (works from terminal mode too). Also giving credit to ThePrimeagen.
 vim.keymap.set("t", "<C-h>", [[<C-\><C-n><C-w>h]])
 vim.keymap.set("t", "<C-j>", [[<C-\><C-n><C-w>j]])
 vim.keymap.set("t", "<C-k>", [[<C-\><C-n><C-w>k]])
 vim.keymap.set("t", "<C-l>", [[<C-\><C-n><C-w>l]])
+
+

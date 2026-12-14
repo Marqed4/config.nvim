@@ -5,3 +5,6 @@
 -- https://rigomoran.com/move-lines-in-nvim/ (The Primeagein)
 vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv")
 vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv")
+
+-- Go Home
+vim.keymap.set("n", "<F4>", ":emenu <C-z>", { silent = false, desc = "Open Console Menu" })
